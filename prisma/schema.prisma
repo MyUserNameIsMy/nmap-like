@@ -12,33 +12,6 @@ enum RoleEnum {
   SUPER_ADMIN
 }
 
-enum CurrencyEnum {
-  KZT
-}
-
-enum MovementEnum {
-  FREE
-  BACK_FREE_FORWARD_REQUIRED
-  ONLY_FORWARD_REQUIRED
-}
-
-enum AnswerEnum {
-  SINGLE_SELECT
-  MULTI_SELECT
-  FREE_TEXT
-}
-
-enum AttemptEnum {
-  IN_PROGRESS
-  COMPLETED
-}
-
-enum QuestionnaireStatusEnum {
-  PUBLSIHED
-  ARCHIVED
-  DRAFT
-}
-
 model Admin {
   id String @id @default(uuid())
 
@@ -49,140 +22,35 @@ model Admin {
   role         RoleEnum @default(ADMIN)
   passwordHash String
 
-  createdQuestionnaires Questionnaire[]
-
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 }
 
-model User {
-  id String @id @default(uuid())
-
-  firstName   String   @map("first_name")
-  lastName    String   @map("last_name")
-  telegramId  String   @unique @map("telegram_id")
-  photoUrl    String?  @map("photo_url")
-  dateOfBirth DateTime @map("date_of_birth")
-
-  walletBalance  Decimal @default(0) @map("wallet_balance")
-  walletCurrency String  @map("wallet_currency")
-
-  quizAttempts QuizAttempt[]
+model Category {
+  id   String @id @default(uuid())
+  name String @unique
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+
+  entities Entity[]
 }
 
-model Questionnaire {
-  id            String       @id @default(uuid())
-  title         String
-  subtitle      String
-  time          Int
-  cover         String
-  priceAmount   Decimal      @map("price_amount")
-  priceCurrency String       @map("price_currency")
-  timeLimit     Boolean      @default(false) @map("time_limit")
-  movement      MovementEnum @default(FREE)
-
-  shuffleQuestions Boolean @default(false) @map("shuffle_questions")
-  suffleAnswers    Boolean @default(false) @map("shuffle_answers")
-
-  authorId String @map("author_id")
-  author   Admin  @relation(fields: [authorId], references: [id])
-
-  questions Question[]
-  attempts  QuizAttempt[]
-
-  status QuestionnaireStatusEnum @default(DRAFT)
+model Entity {
+  id      String @id @default(uuid())
+  name    String
+  details String
+  logs    String
+  link    String
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@index([authorId])
-}
+  // Relation to parent and child entities for tree structure
+  parents  Entity[] @relation("EntityTree")
+  children Entity[] @relation("EntityTree")
 
-model Question {
-  id String @id @default(cuid())
-
-  text       String
-  videoUrl   String?    @map("video_url")
-  imageUrl   String?    @map("image_url")
-  audioUrl   String?    @map("audio_url")
-  answerType AnswerEnum @default(SINGLE_SELECT) @map("answer_type")
-
-  isActive Boolean @default(true) @map("is_active")
-
-  questionnaireId String        @map("questionnaire_id")
-  questionnaire   Questionnaire @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
-
-  answers        Answer[]
-  studentAnswers StudentAnswer[]
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@index([questionnaireId])
-}
-
-model Answer {
-  id String @id @default(cuid())
-
-  label     String
-  isCorrect Boolean @default(false) @map("is_correct")
-
-  questionId String   @map("question_id")
-  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
-
-  studentChoices StudentAnswer[]
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@index([questionId])
-}
-
-model QuizAttempt {
-  id String @id @default(cuid())
-
-  studentId       String        @map("student_id")
-  student         User          @relation(fields: [studentId], references: [id])
-  questionnaireId String        @map("questionnaire_id")
-  questionnaire   Questionnaire @relation(fields: [questionnaireId], references: [id])
-
-  status     AttemptEnum @default(IN_PROGRESS)
-  score      Float?
-  startedAt  DateTime    @default(now()) @map("started_at")
-  finishedAt DateTime?   @map("finished_at")
-
-  studentAnswers StudentAnswer[]
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@index([studentId])
-  @@index([questionnaireId])
-}
-
-model StudentAnswer {
-  id String @id @default(cuid())
-
-  quizAttemptId String      @map("quiz_attempt_id")
-  quizAttempt   QuizAttempt @relation(fields: [quizAttemptId], references: [id], onDelete: Cascade)
-
-  questionId String   @map("question_id")
-  question   Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
-
-  selectedAnswerId String? @map("selected_answer_id")
-  selectedAnswer   Answer? @relation(fields: [selectedAnswerId], references: [id], onDelete: Restrict)
-
-  freeTextAnswer String? @map("free_text_answer")
-
-  isCorrectAtTimeOfSubmission Boolean? @map("is_correct_at_time_of_submission")
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@index([quizAttemptId])
-  @@index([questionId])
-  @@index([selectedAnswerId])
+  // Relation to category (one-to-many)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
 }
